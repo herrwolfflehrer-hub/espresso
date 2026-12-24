@@ -1,6 +1,6 @@
 'use strict';
 /* Bei jeder neuen Version hier UND in index.html (APP_VERSION) dieselbe Nummer eintragen. */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const PREFIX = 'espresso-app-';           // andere Seiten derselben github.io-Adresse bleiben unberührt
 const CACHE = PREFIX + VERSION;
 const DATEIEN = ['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];

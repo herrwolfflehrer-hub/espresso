@@ -41,15 +41,21 @@ button:active{filter:brightness(.92)}
 #bohne span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 #bohne svg{flex:none}
 #kopf p{font-size:18px;color:#DCEBF2;overflow-wrap:anywhere}
-#regler{padding:10px 16px 0}
-.zeile{padding-top:8px}
-.zeile>span{display:block;font-size:17px;color:var(--leise);padding-left:4px;margin-bottom:2px}
-.stepper{display:grid;grid-template-columns:80px 1fr 80px;background:var(--flaeche);border-radius:16px;overflow:hidden}
-.stepper button{border-radius:0;height:64px;font-size:34px;line-height:1;padding:0}
-.stepper .zahl{background:none;font-size:34px;font-weight:700}
+#regler{padding:14px 16px 0;display:grid;gap:10px}
+.stepper{display:grid;grid-template-columns:84px 1fr 84px;background:var(--flaeche);border-radius:16px;overflow:hidden}
+.stepper button{border-radius:0;height:70px;font-size:34px;line-height:1;padding:0}
+.stepper .zahl{background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.stepper .n{font-size:16px;font-weight:500;color:var(--leise)}
+.stepper .w{font-size:31px;font-weight:700}
+.stepper.gross button{height:104px;font-size:44px}
+.stepper.gross .w{font-size:58px;line-height:.95}
 .zahl small{font-size:19px;font-weight:500;color:var(--leise)}
-#frei{flex:1;min-height:12px}
+#frei{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 16px;text-align:center}
+#frei .oben{font-size:16px;color:var(--leise);line-height:1.2}
+#frei .unten{font-size:19px;font-weight:600;line-height:1.2}
+#frei .marke{margin-left:4px}
 #start{margin:0 16px;height:96px;font-size:32px;font-weight:700;border-radius:20px}
+@media (max-height:690px){.stepper button{height:62px}.stepper.gross button{height:92px}#start{height:84px}#regler{padding-top:10px}}
 #nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px)}
 
 /* Bezug */
@@ -96,11 +102,12 @@ textarea{min-height:84px;resize:vertical;display:block}
 
 /* Listen */
 .liste{list-style:none;padding:0;display:grid;gap:10px}
-.shot{display:block;width:100%;text-align:left;background:var(--flaeche);font-weight:400;padding:12px 14px}
-.shot .oben{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--leise);font-size:17px}
-.shot .t{font-size:26px;font-weight:700;color:var(--text)}
-.shot .z{display:block;font-size:17px}
-.shot .n{display:block;color:var(--leise);font-size:17px;overflow-wrap:anywhere;white-space:pre-wrap}
+.shot{display:block;width:100%;text-align:left;background:var(--flaeche);font-weight:400;padding:9px 14px 10px;line-height:1.3}
+.shot .oben{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px}
+.shot .t{font-size:23px;font-weight:700;margin-right:10px}
+.shot .marke{font-size:16px;padding:1px 11px}
+.shot .z{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:8px;font-size:15px;color:var(--leise)}
+.shot .n{display:block;color:var(--leise);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bzeile{display:grid;grid-template-columns:1fr auto;background:var(--flaeche);border-radius:14px;overflow:hidden;border:2px solid transparent}
 .bzeile.jetzt{border-color:var(--akzent)}
 .bzeile button{border-radius:0;background:none}
@@ -168,7 +175,7 @@ dialog::backdrop{background:rgba(3,18,26,.6)}
 
 <script>
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const KEY = 'espresso-app:daten', RUN = 'espresso-app:bezug', DRAFT = 'espresso-app:entwurf';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -276,7 +283,23 @@ function route() {
   zeige(s?.v || 'main', s?.p);
 }
 addEventListener('popstate', () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); route(); });
-document.addEventListener('click', e => { if (performance.now() < sperreBis) { e.stopPropagation(); e.preventDefault(); } }, true);
+/* Gedrückt halten: − und + zählen weiter, der Klick beim Loslassen zählt dann nicht mehr */
+let halteUhr = 0, gehalten = false;
+const HALTEN = '.stepper [data-r="1"], .stepper [data-r="-1"], .vier button';
+const loslassen = () => { clearTimeout(halteUhr); halteUhr = 0; };
+document.addEventListener('pointerdown', e => {
+  loslassen(); gehalten = false;
+  const el = e.target.closest(HALTEN);
+  if (!el || !e.isPrimary || e.button) return;
+  const weiter = () => { if (!el.isConnected || !el.offsetParent || document.hidden) return loslassen(); gehalten = true; el.click(); halteUhr = setTimeout(weiter, 110); };
+  halteUhr = setTimeout(weiter, 450);
+});
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, loslassen);
+document.addEventListener('contextmenu', e => { if (e.target.closest(HALTEN)) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (performance.now() < sperreBis || (e.isTrusted && gehalten)) { e.stopPropagation(); e.preventDefault(); }
+  if (e.isTrusted) gehalten = false;
+}, true);
 
 let toastUhr;
 function toast(text, knopf, tun) {
@@ -289,10 +312,10 @@ function toast(text, knopf, tun) {
 const leiste = titel => `<div class="leiste"><button type="button" data-a="zurueck" aria-label="Zurück"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6l-8 8 8 8"/></svg></button><h1>${esc(titel)}</h1></div>`;
 
 /* ---------- Hauptansicht ---------- */
-$('#regler').innerHTML = ['mahlgrad', 'mahldauer', 'dosis'].map(k => `<div class="zeile"><span>${WERTE[k].name}</span><div class="stepper">
+$('#regler').innerHTML = ['mahlgrad', 'mahldauer', 'dosis'].map(k => `<div class="stepper${k === 'mahlgrad' ? ' gross' : ''}">
   <button type="button" data-k="${k}" data-r="-1" aria-label="${WERTE[k].name} verringern">−</button>
-  <button type="button" class="zahl num" data-k="${k}" data-r="0"></button>
-  <button type="button" data-k="${k}" data-r="1" aria-label="${WERTE[k].name} erhöhen">+</button></div></div>`).join('');
+  <button type="button" class="zahl num" data-k="${k}" data-r="0"><span class="n">${WERTE[k].name}</span><span class="w"></span></button>
+  <button type="button" data-k="${k}" data-r="1" aria-label="${WERTE[k].name} erhöhen">+</button></div>`).join('');
 function maleMain() {
   const b = aktuelle();
   $('#bohne span').textContent = b ? b.name : db.bohnen.length ? 'Bohne wählen' : 'Espresso';
@@ -300,10 +323,12 @@ function maleMain() {
   $('#tag').textContent = b ? tagText(b.roestdatum) : db.bohnen.length ? 'Keine Bohne ausgewählt' : 'Lege zuerst eine Bohne an.';
   $('#roester').hidden = !$('#roester').textContent; $('#tag').hidden = !$('#tag').textContent;
   $('#regler').hidden = !b;
+  const l = b && shotsVon(b.id)[0];
+  $('#frei').innerHTML = l ? `<span class="oben num">Letzter Bezug, ${datum(l.zeitpunkt)}, ${uhrzeit(l.zeitpunkt)} Uhr</span><span class="unten num">Mahlgrad ${l.mahlgrad} · ${f1(l.zeit)} s ${marke(l.zeit)}</span>` : '';
   $('#start').textContent = b ? 'Bezug' : db.bohnen.some(x => !x.archiv) ? 'Bohne wählen' : 'Bohne anlegen';
   if (b) document.querySelectorAll('#regler .zahl').forEach(el => {
     const k = el.dataset.k;
-    el.innerHTML = mitEinheit(k, b[k]);
+    el.querySelector('.w').innerHTML = mitEinheit(k, b[k]);
     el.setAttribute('aria-label', `${WERTE[k].name} ${zeig(k, b[k])} ${WERTE[k].einheit}, Zahl eingeben`);
   });
 }
@@ -341,11 +366,17 @@ function maleRun() {
   const flaeche = $('#v-run'), uhr = $('#uhr'), meta = $('meta[name=theme-color]');
   uhr.innerHTML = '<span></span><small></small>';
   const [ganz, zehntel] = uhr.children;
-  let alt = '';
+  let alt = '', davor = vergangen();
   (function schritt(jetzt = 0) {
     if (!lauf) return;
     const t = vergangen(), f = farbe(t), text = f1(r1(t));
     flaeche.style.backgroundColor = f;
+    /* Einmal bei 25 s, zweimal bei 30 s; nach einer Pause (App verlassen) nicht verspätet */
+    if (t - davor < 1) {
+      if (davor < 25 && t >= 25) navigator.vibrate?.(200);
+      if (davor < 30 && t >= 30) navigator.vibrate?.([200, 130, 200]);
+    }
+    davor = t;
     if (text !== alt) {
       alt = text; const [g, z] = text.split(',');
       ganz.textContent = g; zehntel.textContent = ',' + z;
@@ -376,8 +407,13 @@ function ausbeuteHtml(s) {
   <div class="vier">${[[-1, '−1'], [-.1, '−0,1'], [.1, '+0,1'], [1, '+1']].map(([d, t]) => `<button type="button" class="num" data-d="${d}">${t}</button>`).join('')}</div>
   <div class="art"><button type="button" data-g="0" aria-pressed="${!s.gewogen}">geschätzt</button><button type="button" data-g="1" aria-pressed="${!!s.gewogen}">gewogen</button></div></div>`;
 }
+function ausbeuteMalen(wurzel, s) {
+  wurzel.querySelector('#aus').innerHTML = (s.gewogen ? '' : 'ca. ') + mitEinheit('ausbeute', s.ausbeute);
+  wurzel.querySelector('#verh').textContent = verh(s.dosis, s.ausbeute);
+  wurzel.querySelectorAll('.art button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.g === '1') === !!s.gewogen));
+}
 function ausbeuteBinden(wurzel, s, geaendert) {
-  const neu = () => { wurzel.querySelector('.ausbeute').outerHTML = ausbeuteHtml(s); geaendert(); };
+  const neu = () => { ausbeuteMalen(wurzel, s); geaendert(); };
   return async e => {
     const el = e.target.closest('.ausbeute button'); if (!el) return;
     if (el.id === 'aus') {
@@ -433,10 +469,8 @@ function maleVerlauf() {
   v.innerHTML = leiste('Verlauf') + `<div class="inhalt"><select id="vbohne" aria-label="Bohne">${bohnenOptionen(verlaufBohne)}</select>
   ${l.length ? diagramm(l) : '<p style="margin-top:20px">Noch keine Bezüge für diese Bohne.</p>'}
   <ul class="liste">${l.map(s => `<li><button type="button" class="shot num" data-a="shot" data-id="${s.id}">
-    <span class="oben"><span>${datum(s.zeitpunkt)}, ${uhrzeit(s.zeitpunkt)} Uhr</span>${marke(s.zeit)}</span>
-    <span class="t">${f1(s.zeit)} s</span>
-    <span class="z">Mahlgrad ${s.mahlgrad} · Mahldauer ${f1(s.mahldauer)} s</span>
-    <span class="z">${f1(s.dosis)} g → ${s.gewogen ? '' : 'ca. '}${f1(s.ausbeute)} g · ${s.gewogen ? '' : 'ca. '}${verh(s.dosis, s.ausbeute)}</span>
+    <span class="oben"><span><span class="t">${f1(s.zeit)} s</span>Mahlgrad ${s.mahlgrad}</span>${marke(s.zeit)}</span>
+    <span class="z"><span>${datum(s.zeitpunkt)}, ${uhrzeit(s.zeitpunkt)}</span><span>${f1(s.dosis)} → ${s.gewogen ? '' : 'ca. '}${f1(s.ausbeute)} g · ${verh(s.dosis, s.ausbeute)}</span></span>
     ${s.notiz ? `<span class="n">${esc(s.notiz)}</span>` : ''}</button></li>`).join('')}</ul></div>
   <div class="fuss"><button type="button" class="haupt" data-a="nachtragen">Bezug nachtragen</button></div>`;
   $('#vbohne').onchange = e => { verlaufBohne = e.target.value; maleVerlauf(); };
@@ -491,7 +525,7 @@ function maleShot({id} = {}) {
   const male = () => v.querySelectorAll('[data-z]').forEach(el => { const k = el.dataset.z; el.innerHTML = form[k] == null ? 'eingeben' : mitEinheit(k, form[k]); });
   male();
   let beruehrt = !!alt;
-  const neuerVorschlag = () => { if (!beruehrt) form.ausbeute = vorschlag(form.bohne, form.dosis); v.querySelector('.ausbeute').outerHTML = ausbeuteHtml(form); };
+  const neuerVorschlag = () => { if (!beruehrt) form.ausbeute = vorschlag(form.bohne, form.dosis); ausbeuteMalen(v, form); };
   if (formKlick) v.removeEventListener('click', formKlick);
   const aus = ausbeuteBinden(v, form, () => { beruehrt = true; });
   formKlick = async e => {
