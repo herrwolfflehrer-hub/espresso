@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="theme-color" content="#045A7E">
+<meta name="color-scheme" content="light dark">
+<title>Espresso</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{
+  --blau:#045A7E; --pfirsich:#FED48C; --dunkel:#071B26;
+  --grund:#EDF3F6; --flaeche:#FFFFFF; --taste:#D5E4EB; --text:#071B26; --leise:#45606D; --linie:#C3D3DB; --akzent:#045A7E;
+  --band:#CDEBCB; --punkt:#045A7E; --fehler:#A3211B;
+}
+@media (prefers-color-scheme:dark){:root{
+  --grund:#071B26; --flaeche:#0F2B39; --taste:#1C4152; --text:#EAF3F7; --leise:#A6BECA; --linie:#2B4D5D; --akzent:#8CCBE8;
+  --band:#1D4A33; --punkt:#8CCBE8; --fehler:#FF9C95;
+}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overscroll-behavior:none}
+body{font:18px/1.4 system-ui,Roboto,sans-serif;background:var(--grund);color:var(--text);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:56px;min-width:56px;border:0;border-radius:14px;background:var(--taste);color:var(--text);padding:8px 16px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+button:active{filter:brightness(.92)}
+:focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+.haupt{background:var(--pfirsich);color:var(--dunkel)}
+.leer{background:transparent}
+.gefahr{color:var(--fehler)}
+.ansicht{min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}
+
+/* Hauptansicht */
+#v-main{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#kopf{background:var(--blau);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 20px 12px}
+#bohne{display:flex;align-items:center;gap:10px;background:none;color:#fff;font-size:28px;font-weight:700;line-height:1.15;padding:4px 0;text-align:left;max-width:100%}
+#bohne span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+#bohne svg{flex:none}
+#kopf p{font-size:18px;color:#DCEBF2;overflow-wrap:anywhere}
+#regler{padding:10px 16px 0}
+.zeile{padding-top:8px}
+.zeile>span{display:block;font-size:17px;color:var(--leise);padding-left:4px;margin-bottom:2px}
+.stepper{display:grid;grid-template-columns:80px 1fr 80px;background:var(--flaeche);border-radius:16px;overflow:hidden}
+.stepper button{border-radius:0;height:64px;font-size:34px;line-height:1;padding:0}
+.stepper .zahl{background:none;font-size:34px;font-weight:700}
+.zahl small{font-size:19px;font-weight:500;color:var(--leise)}
+#frei{flex:1;min-height:12px}
+#start{margin:0 16px;height:96px;font-size:32px;font-weight:700;border-radius:20px}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom) + 14px)}
+
+/* Bezug */
+#v-run{position:fixed;inset:0;background:#6CB6F5;color:var(--dunkel);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;z-index:5}
+#uhr{font-weight:700;letter-spacing:-.04em;white-space:nowrap;line-height:1;font-size:min(56vw,62dvh)}
+#uhr small{font-size:.36em;margin-left:.06em;letter-spacing:0}
+#uhr.lang{font-size:min(38vw,62dvh)}
+#abbruch{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:8px;background:none;color:var(--dunkel);display:grid;place-items:center;padding:0}
+#v-run p{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 28px);left:0;right:0;text-align:center;font-size:20px}
+
+/* Unteransichten */
+.leiste{position:sticky;top:0;z-index:2;background:var(--blau);color:#fff;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 16px 4px 4px}
+.leiste h1{font-size:24px;line-height:1.2}
+.leiste button{background:none;color:#fff;padding:0;display:grid;place-items:center}
+.inhalt{padding:16px;flex:1}
+.fuss{position:sticky;bottom:0;background:var(--grund);padding:10px 16px calc(env(safe-area-inset-bottom) + 14px);display:grid;gap:10px}
+.fuss button{font-size:21px;min-height:64px}
+.zwei{grid-template-columns:auto minmax(0,1fr)}
+label.feld{display:block;margin-bottom:14px}
+label.feld>span,.titel{display:block;font-size:17px;color:var(--leise);margin-bottom:4px}
+input[type=date],input[type=time]{padding:10px;font-size:18px!important}
+input,select,textarea{width:100%;min-width:0;min-height:56px;border:2px solid var(--linie);border-radius:14px;background:var(--flaeche);padding:10px 14px;font-size:20px}
+textarea{min-height:84px;resize:vertical;display:block}
+.paar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wahl{display:block;width:100%;text-align:left;background:var(--flaeche);font-size:24px;font-weight:700;border:2px solid var(--linie)}
+.meldung{color:var(--fehler);font-weight:600;min-height:1.4em}
+
+/* Nach dem Stopp */
+#ergebnis{text-align:center;padding:4px 0 12px}
+#ergebnis .zeit{font-size:72px;font-weight:700;line-height:1.25;letter-spacing:-.02em}
+#ergebnis .zeit small{font-size:30px;letter-spacing:0}
+.marke{display:inline-block;border-radius:99px;padding:2px 14px;font-weight:600;color:var(--dunkel);white-space:nowrap}
+.schnell{background:#6CB6F5}.ziel{background:#5CC963}.langsam{background:#F4574E}
+#ergebnis .marke{font-size:20px}
+.ausbeute{background:var(--flaeche);border-radius:18px;padding:12px;margin-bottom:16px}
+.ausbeute .kopf{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;font-size:18px}
+.ausbeute .kopf b{font-size:22px}
+.ausbeute .zahl{display:block;width:100%;background:none;font-size:46px;line-height:1.1;font-weight:700;padding:2px}
+.vier{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vier button{padding:0;font-size:21px;min-height:60px}
+.art{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:2px solid var(--linie);border-radius:14px;overflow:hidden}
+.art button{border-radius:0;background:none;font-weight:500}
+.art button[aria-pressed=true]{background:var(--blau);color:#fff;font-weight:700}
+
+/* Listen */
+.liste{list-style:none;padding:0;display:grid;gap:10px}
+.shot{display:block;width:100%;text-align:left;background:var(--flaeche);font-weight:400;padding:12px 14px}
+.shot .oben{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--leise);font-size:17px}
+.shot .t{font-size:26px;font-weight:700;color:var(--text)}
+.shot .z{display:block;font-size:17px}
+.shot .n{display:block;color:var(--leise);font-size:17px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bzeile{display:grid;grid-template-columns:1fr auto;background:var(--flaeche);border-radius:14px;overflow:hidden;border:2px solid transparent}
+.bzeile.jetzt{border-color:var(--akzent)}
+.bzeile button{border-radius:0;background:none}
+.bzeile .b{text-align:left;padding:12px 14px;font-weight:400;overflow-wrap:anywhere}
+.bzeile b{display:block;font-size:21px;line-height:1.25}
+.bzeile .b span{display:block;font-size:16px;color:var(--leise)}
+h2{font-size:19px;margin:24px 0 10px}
+.info{color:var(--leise);font-size:16px;margin-top:24px}
+#chart{background:var(--flaeche);border-radius:14px;padding:10px 6px 6px;margin:16px 0}
+#chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#chart text{font-size:13px;fill:var(--leise)}
+#chartinfo{font-size:16px;text-align:center;padding:2px 8px 4px}
+
+/* Dialoge */
+dialog{border:0;padding:16px;background:var(--grund);color:var(--text);border-radius:22px 22px 0 0;width:100%;max-width:560px;margin:auto auto 0}
+dialog::backdrop{background:rgba(3,18,26,.6)}
+#anzeige{font-size:46px;font-weight:700;text-align:center;background:var(--flaeche);border-radius:14px;min-height:76px;line-height:76px;margin:6px 0}
+#anzeige.vor{color:var(--leise)}
+#tasten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tasten button{font-size:27px;min-height:62px;background:var(--flaeche)}
+.dfuss{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dfuss button{min-height:64px;font-size:21px}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 188px);max-width:536px;margin:0 auto;background:var(--dunkel);color:#fff;border:1px solid #45606D;border-radius:14px;padding:6px 6px 6px 18px;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:9;font-weight:500;pointer-events:none}
+#toast button{pointer-events:auto;background:none;color:var(--pfirsich)}
+</style>
+</head>
+<body>
+
+<main id="v-main" class="ansicht" hidden>
+  <div id="kopf">
+    <button id="bohne" type="button" data-a="bohnen"><span></span>
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+    <p id="roester"></p><p id="tag"></p>
+  </div>
+  <div id="regler"></div>
+  <div id="frei"></div>
+  <button id="start" class="haupt" type="button" data-a="start">Bezug</button>
+  <div id="nav"><button type="button" data-a="verlauf">Verlauf</button><button type="button" data-a="bohnen">Bohnen</button></div>
+</main>
+
+<section id="v-run" aria-label="Bezug läuft, Tipp stoppt" hidden>
+  <div id="uhr" class="num" role="timer"></div>
+  <button id="abbruch" type="button" aria-label="Abbrechen ohne Speichern"><svg width="28" height="28" viewBox="0 0 28 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7 7l14 14M21 7L7 21"/></svg></button>
+  <p>Tippen zum Stoppen</p>
+</section>
+
+<section id="v-review" class="ansicht" hidden></section>
+<section id="v-verlauf" class="ansicht" hidden></section>
+<section id="v-shot" class="ansicht" hidden></section>
+<section id="v-bohnen" class="ansicht" hidden></section>
+<section id="v-bohne" class="ansicht" hidden></section>
+
+<dialog id="d-zahl" aria-labelledby="ztitel">
+  <span class="titel" id="ztitel"></span>
+  <div id="anzeige" class="num" aria-live="polite"></div>
+  <p class="meldung" id="zfehler" role="alert"></p>
+  <div id="tasten"></div>
+  <div class="dfuss"><button type="button" id="zab">Abbrechen</button><button type="button" id="zok" class="haupt">OK</button></div>
+</dialog>
+<dialog id="d-frage" aria-labelledby="ftext">
+  <p id="ftext" style="font-size:21px;font-weight:600;padding:8px 4px"></p>
+  <div class="dfuss"><button type="button" id="fnein">Behalten</button><button type="button" id="fja" class="gefahr">Löschen</button></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const APP_VERSION = '1.0.0';
+const KEY = 'espresso-app:daten', RUN = 'espresso-app:bezug', DRAFT = 'espresso-app:entwurf';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const r1 = n => Math.round(n * 10 + 1e-6) / 10;
+const f1 = n => n.toFixed(1).replace('.', ',');
+const zwei = n => String(n).padStart(2, '0');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+const WERTE = {
+  mahlgrad:  {name: 'Mahlgrad',  einheit: '',  schritt: 1,   start: 10, min: 1,   max: 60,  dez: 0},
+  mahldauer: {name: 'Mahldauer', einheit: 's', schritt: 0.2, start: 15, min: 0.1, max: 99.9, dez: 1},
+  dosis:     {name: 'Dosis',     einheit: 'g', schritt: 0.1, start: 16, min: 0.1, max: 50,  dez: 1},
+  zeit:      {name: 'Bezugszeit', einheit: 's', min: 0.1, max: 999, dez: 1},
+  ausbeute:  {name: 'Ausbeute',  einheit: 'g', min: 0.1, max: 500, dez: 1}
+};
+const zeig = (k, n) => WERTE[k].dez ? f1(n) : String(n);
+const mitEinheit = (k, n) => zeig(k, n) + (WERTE[k].einheit ? ' <small>' + WERTE[k].einheit + '</small>' : '');
+const klemm = (k, n) => Math.min(WERTE[k].max, Math.max(WERTE[k].min, WERTE[k].dez ? r1(n) : Math.round(n)));
+
+/* ---------- Speicher ---------- */
+function lies(key) {
+  let roh = null;
+  try { roh = localStorage.getItem(key); return roh ? JSON.parse(roh) : null; }
+  catch (e) { try { if (roh) localStorage.setItem(key + ':defekt', roh); } catch (_) {} return null; }
+}
+function schreib(key, wert) {
+  try { wert == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(wert)); return true; }
+  catch (e) { toast('Speichern hat nicht geklappt. Ist der Handyspeicher voll?'); return false; }
+}
+const ladeDb = () => Object.assign({format: 1, bohnen: [], shots: [], aktuell: null}, lies(KEY));
+let db = ladeDb();
+/* Ändert die Daten; schlägt das Speichern fehl, bleibt der alte Stand. */
+function aendere(fn) {
+  const alt = JSON.stringify(db);
+  fn(db);
+  if (schreib(KEY, db)) return true;
+  db = JSON.parse(alt); return false;
+}
+let dauerhaft = null;
+async function sichern() {
+  try { dauerhaft = await navigator.storage.persisted() || await navigator.storage.persist(); } catch (e) { dauerhaft = null; }
+  const el = $('#speicher'); if (el) el.textContent = speicherText();
+}
+const speicherText = () => dauerhaft === true ? 'Speicher: von Chrome als dauerhaft bestätigt.'
+  : dauerhaft === false ? 'Speicher: von Chrome noch nicht als dauerhaft bestätigt. Das ändert sich meist nach der Installation.'
+  : 'Speicher: Dauerhaftigkeit unbekannt.';
+
+/* ---------- Fachlogik ---------- */
+const bohne = id => db.bohnen.find(b => b.id === id);
+const aktuelle = () => bohne(db.aktuell);
+const shotsVon = id => db.shots.filter(s => s.bohne === id).sort((a, b) => b.zeitpunkt - a.zeitpunkt || (a.id < b.id ? 1 : -1));
+function vorschlag(bohneId, dosis) {
+  const g = shotsVon(bohneId).find(s => s.gewogen);
+  return g ? g.ausbeute : r1(dosis * 2);
+}
+/* 25 bis unter 30 s ist im Ziel. Bewertet wird die angezeigte, gerundete Zeit. */
+const bewerte = t => t < 25 ? ['schnell', 'zu schnell'] : t >= 30 ? ['langsam', 'zu langsam'] : ['ziel', 'im Ziel'];
+const marke = t => { const [k, x] = bewerte(t); return `<span class="marke ${k}">${x}</span>`; };
+const verh = (d, a) => '1:' + f1(a / d);
+function datum(d) {
+  d = new Date(d);
+  return zwei(d.getDate()) + '.' + zwei(d.getMonth() + 1) + '.' + (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear());
+}
+const uhrzeit = d => (d = new Date(d), zwei(d.getHours()) + ':' + zwei(d.getMinutes()));
+const isoTag = d => (d = new Date(d), d.getFullYear() + '-' + zwei(d.getMonth() + 1) + '-' + zwei(d.getDate()));
+const isoDatum = iso => { const [j, m, t] = iso.split('-').map(Number); return datum(new Date(j, m - 1, t)); };
+function tagText(iso) {
+  if (!iso) return '';
+  const n = Math.round((Date.parse(isoTag(Date.now())) - Date.parse(iso)) / 864e5);
+  return n < 0 ? 'Röstdatum ' + isoDatum(iso) : `Tag ${n} nach Röstung`;
+}
+
+/* Farbverlauf: [Sekunde, R, G, B], dazwischen wird überblendet */
+const FARBEN = [[23, 108, 182, 245], [24, 69, 207, 201], [25, 92, 201, 99], [27, 92, 201, 99], [28, 243, 218, 74], [29, 250, 155, 60], [30, 244, 87, 78]];
+function farbe(t) {
+  let a = FARBEN[0], b = a;
+  if (t >= 30) a = b = FARBEN[FARBEN.length - 1];
+  else for (let i = 1; i < FARBEN.length; i++) if (t >= FARBEN[i - 1][0] && t < FARBEN[i][0]) { a = FARBEN[i - 1]; b = FARBEN[i]; }
+  const p = a === b ? 0 : (t - a[0]) / (b[0] - a[0]);
+  return `rgb(${[1, 2, 3].map(i => Math.round(a[i] + (b[i] - a[i]) * p)).join(', ')})`;
+}
+
+/* ---------- Ansichten und Zurück-Taste ---------- */
+const ANSICHTEN = ['main', 'run', 'review', 'verlauf', 'shot', 'bohnen', 'bohne'];
+let sicht = 'main', sperreBis = 0, neuBereit = false;
+const sperre = () => { sperreBis = performance.now() + 350; };   // verhindert Doppeltipp-Folgen nach einem Wechsel
+function zeige(v, p = {}) {
+  sicht = v; sperre();
+  for (const a of ANSICHTEN) $('#v-' + a).hidden = a !== v;
+  ({main: maleMain, run: maleRun, review: maleReview, verlauf: maleVerlauf, shot: maleShot, bohnen: maleBohnen, bohne: maleBohne})[v](p);
+  if (v !== 'run') $('meta[name=theme-color]').content = '#045A7E';
+  scrollTo(0, 0);
+  if (v === 'main') neuLaden();
+}
+function gehe(v, p = {}) {
+  history.pushState({v, p, d: (history.state?.d || 0) + 1}, '');
+  zeige(v, p);
+}
+const zurueck = () => history.back();
+const zurMitte = () => { const d = history.state?.d || 0; d ? history.go(-d) : zeige('main'); };
+function route() {
+  if (lauf) return zeige('run');
+  if (entwurf) return zeige('review');
+  const s = history.state;
+  zeige(s?.v || 'main', s?.p);
+}
+addEventListener('popstate', () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); route(); });
+document.addEventListener('click', e => { if (performance.now() < sperreBis) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+let toastUhr;
+function toast(text, knopf, tun) {
+  const t = $('#toast'); clearTimeout(toastUhr);
+  t.innerHTML = `<span>${esc(text)}</span>` + (knopf ? `<button type="button">${esc(knopf)}</button>` : '');
+  if (knopf) t.querySelector('button').onclick = () => { t.hidden = true; tun(); };
+  t.hidden = false;
+  toastUhr = setTimeout(() => t.hidden = true, knopf ? 6000 : 3000);
+}
+const leiste = titel => `<div class="leiste"><button type="button" data-a="zurueck" aria-label="Zurück"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6l-8 8 8 8"/></svg></button><h1>${esc(titel)}</h1></div>`;
+
+/* ---------- Hauptansicht ---------- */
+$('#regler').innerHTML = ['mahlgrad', 'mahldauer', 'dosis'].map(k => `<div class="zeile"><span>${WERTE[k].name}</span><div class="stepper">
+  <button type="button" data-k="${k}" data-r="-1" aria-label="${WERTE[k].name} verringern">−</button>
+  <button type="button" class="zahl num" data-k="${k}" data-r="0"></button>
+  <button type="button" data-k="${k}" data-r="1" aria-label="${WERTE[k].name} erhöhen">+</button></div></div>`).join('');
+function maleMain() {
+  const b = aktuelle();
+  $('#bohne span').textContent = b ? b.name : db.bohnen.length ? 'Bohne wählen' : 'Espresso';
+  $('#roester').textContent = b ? b.roesterei : '';
+  $('#tag').textContent = b ? tagText(b.roestdatum) : db.bohnen.length ? 'Keine Bohne ausgewählt' : 'Lege zuerst eine Bohne an.';
+  $('#roester').hidden = !$('#roester').textContent; $('#tag').hidden = !$('#tag').textContent;
+  $('#regler').hidden = !b;
+  $('#start').textContent = b ? 'Bezug' : db.bohnen.some(x => !x.archiv) ? 'Bohne wählen' : 'Bohne anlegen';
+  if (b) document.querySelectorAll('#regler .zahl').forEach(el => {
+    const k = el.dataset.k;
+    el.innerHTML = mitEinheit(k, b[k]);
+    el.setAttribute('aria-label', `${WERTE[k].name} ${zeig(k, b[k])} ${WERTE[k].einheit}, Zahl eingeben`);
+  });
+}
+const setzWert = (k, n) => { aendere(() => { aktuelle()[k] = klemm(k, n); }); maleMain(); };
+$('#regler').addEventListener('click', async e => {
+  const el = e.target.closest('button'); if (!el) return;
+  const {k, r} = el.dataset;
+  if (+r) return setzWert(k, aktuelle()[k] + r * WERTE[k].schritt);
+  const n = await zahlEingabe(k, aktuelle()[k]);
+  if (n != null) setzWert(k, n);
+});
+/* Tipp auf jede freie Fläche startet */
+$('#v-main').addEventListener('click', e => { if (!e.target.closest('button') && aktuelle()) starte(); });
+
+/* ---------- Bezug ---------- */
+let lauf = lies(RUN), entwurf = lies(DRAFT), bild = 0, wach = null;
+async function wachHalten() {
+  if (!('wakeLock' in navigator) || !lauf || document.hidden || (wach && !wach.released)) return;
+  try { const w = await navigator.wakeLock.request('screen'); if (lauf) wach = w; else w.release(); } catch (e) {}
+}
+function wachEnde() { if (wach) { wach.release().catch(() => {}); wach = null; } }
+function starte() {
+  const b = aktuelle();
+  if (!b) return db.bohnen.some(x => !x.archiv) ? gehe('bohnen') : gehe('bohne');
+  if (lauf) return;
+  lauf = {start: Date.now(), bohne: b.id, mahlgrad: b.mahlgrad, mahldauer: b.mahldauer, dosis: b.dosis};
+  schreib(RUN, lauf);
+  zeige('run');
+}
+const vergangen = () => Math.max(0, (Date.now() - lauf.start) / 1000);
+let farbeZuletzt = 0;
+function maleRun() {
+  $('#toast').hidden = true;
+  wachHalten(); cancelAnimationFrame(bild);
+  const flaeche = $('#v-run'), uhr = $('#uhr'), meta = $('meta[name=theme-color]');
+  uhr.innerHTML = '<span></span><small></small>';
+  const [ganz, zehntel] = uhr.children;
+  let alt = '';
+  (function schritt(jetzt = 0) {
+    if (!lauf) return;
+    const t = vergangen(), f = farbe(t), text = f1(r1(t));
+    flaeche.style.backgroundColor = f;
+    if (text !== alt) {
+      alt = text; const [g, z] = text.split(',');
+      ganz.textContent = g; zehntel.textContent = ',' + z;
+      uhr.classList.toggle('lang', g.length > 2);
+    }
+    if (jetzt - farbeZuletzt > 200 || !jetzt) { farbeZuletzt = jetzt; if (meta.content !== f) meta.content = f; }
+    bild = requestAnimationFrame(schritt);
+  })();
+}
+function stoppe() {
+  const t = vergangen();
+  if (t < 0.6) return;                       // Doppeltipp beim Start zählt nicht als Stopp
+  const l = lauf;
+  const a = vorschlag(l.bohne, l.dosis);
+  entwurf = {...l, zeitpunkt: l.start, zeit: r1(t), ausbeute: a, gewogen: false, notiz: ''};
+  schreib(DRAFT, entwurf);
+  beendeLauf(); zeige('review');
+}
+function beendeLauf() { lauf = null; schreib(RUN, null); cancelAnimationFrame(bild); wachEnde(); }
+$('#v-run').addEventListener('pointerdown', e => { if (e.isPrimary && !e.target.closest('#abbruch')) stoppe(); });
+$('#abbruch').addEventListener('click', () => { beendeLauf(); route(); toast('Bezug abgebrochen'); });
+document.addEventListener('keydown', e => { if (sicht === 'run' && (e.key === ' ' || e.key === 'Enter') && !e.repeat && !e.target.closest('#abbruch')) { e.preventDefault(); stoppe(); } });
+
+/* ---------- Ausbeute (nach dem Stopp und beim Bearbeiten) ---------- */
+function ausbeuteHtml(s) {
+  return `<div class="ausbeute"><div class="kopf"><span>Ausbeute</span><span>Verhältnis <b class="num" id="verh">${verh(s.dosis, s.ausbeute)}</b></span></div>
+  <button type="button" class="zahl num" id="aus" aria-label="Ausbeute eingeben">${s.gewogen ? '' : 'ca. '}${mitEinheit('ausbeute', s.ausbeute)}</button>
+  <div class="vier">${[[-1, '−1'], [-.1, '−0,1'], [.1, '+0,1'], [1, '+1']].map(([d, t]) => `<button type="button" class="num" data-d="${d}">${t}</button>`).join('')}</div>
+  <div class="art"><button type="button" data-g="0" aria-pressed="${!s.gewogen}">geschätzt</button><button type="button" data-g="1" aria-pressed="${!!s.gewogen}">gewogen</button></div></div>`;
+}
+function ausbeuteBinden(wurzel, s, geaendert) {
+  const neu = () => { wurzel.querySelector('.ausbeute').outerHTML = ausbeuteHtml(s); geaendert(); };
+  return async e => {
+    const el = e.target.closest('.ausbeute button'); if (!el) return;
+    if (el.id === 'aus') {
+      const n = await zahlEingabe('ausbeute', s.ausbeute);
+      if (n == null) return;
+      s.ausbeute = n; s.gewogen = true;
+    } else if (el.dataset.g) s.gewogen = el.dataset.g === '1';
+    else { s.ausbeute = klemm('ausbeute', s.ausbeute + +el.dataset.d); s.gewogen = true; }
+    neu();
+  };
+}
+
+/* ---------- Nach dem Stopp ---------- */
+let reviewKlick = null;
+function maleReview() {
+  const v = $('#v-review'), s = entwurf, b = bohne(s.bohne);
+  v.innerHTML = `<div class="inhalt" style="padding-top:calc(env(safe-area-inset-top) + 16px)">
+    <div id="ergebnis"><div class="zeit num">${f1(s.zeit)} <small>s</small></div>${marke(s.zeit)}</div>
+    ${ausbeuteHtml(s)}
+    <label class="feld"><span>Notiz (optional)</span><textarea id="rnotiz" rows="2" maxlength="1000">${esc(s.notiz)}</textarea></label>
+    <p class="info num" style="margin:0">${esc(b ? b.name : '')} · Mahlgrad ${s.mahlgrad} · ${f1(s.mahldauer)} s · ${f1(s.dosis)} g</p>
+  </div><div class="fuss zwei"><button type="button" data-a="verwerfen">Verwerfen</button><button type="button" class="haupt" data-a="speichern">Speichern</button></div>`;
+  if (reviewKlick) v.removeEventListener('click', reviewKlick);
+  reviewKlick = ausbeuteBinden(v, s, () => schreib(DRAFT, s));
+  v.addEventListener('click', reviewKlick);
+  $('#rnotiz').oninput = e => { s.notiz = e.target.value; schreib(DRAFT, s); };
+}
+function speichern() {
+  const {start, ...s} = entwurf;
+  s.id = uid(); s.notiz = s.notiz.trim();
+  if (!aendere(() => db.shots.push(s))) return;
+  entwurf = null; schreib(DRAFT, null);
+  route(); toast('Gespeichert'); if (!dauerhaft) sichern();
+}
+function verwerfen() {
+  const weg = entwurf;
+  entwurf = null; schreib(DRAFT, null); route();
+  toast('Bezug verworfen', 'Rückgängig', () => { if (lauf || entwurf) return; entwurf = weg; schreib(DRAFT, weg); zeige('review'); });
+}
+
+/* ---------- Verlauf ---------- */
+function bohnenOptionen(gewaehlt) {
+  const o = b => `<option value="${b.id}"${b.id === gewaehlt ? ' selected' : ''}>${esc(b.name)}</option>`;
+  const auf = db.bohnen.filter(b => !b.archiv), zu = db.bohnen.filter(b => b.archiv);
+  return auf.map(o).join('') + (zu.length ? `<optgroup label="Archiv">${zu.map(o).join('')}</optgroup>` : '');
+}
+let verlaufBohne = null;
+function maleVerlauf() {
+  const v = $('#v-verlauf');
+  if (!bohne(verlaufBohne)) verlaufBohne = db.aktuell || db.bohnen[0]?.id;
+  if (!verlaufBohne) { v.innerHTML = leiste('Verlauf') + '<div class="inhalt"><p>Noch keine Bohne angelegt.</p></div><div class="fuss"><button type="button" class="haupt" data-a="neueBohne">Bohne anlegen</button></div>'; return; }
+  const l = shotsVon(verlaufBohne);
+  v.innerHTML = leiste('Verlauf') + `<div class="inhalt"><select id="vbohne" aria-label="Bohne">${bohnenOptionen(verlaufBohne)}</select>
+  ${l.length ? diagramm(l) : '<p style="margin-top:20px">Noch keine Bezüge für diese Bohne.</p>'}
+  <ul class="liste">${l.map(s => `<li><button type="button" class="shot num" data-a="shot" data-id="${s.id}">
+    <span class="oben"><span>${datum(s.zeitpunkt)}, ${uhrzeit(s.zeitpunkt)} Uhr</span>${marke(s.zeit)}</span>
+    <span class="t">${f1(s.zeit)} s</span>
+    <span class="z">Mahlgrad ${s.mahlgrad} · Mahldauer ${f1(s.mahldauer)} s</span>
+    <span class="z">${f1(s.dosis)} g → ${s.gewogen ? '' : 'ca. '}${f1(s.ausbeute)} g · ${s.gewogen ? '' : 'ca. '}${verh(s.dosis, s.ausbeute)}</span>
+    ${s.notiz ? `<span class="n">${esc(s.notiz)}</span>` : ''}</button></li>`).join('')}</ul></div>
+  <div class="fuss"><button type="button" class="haupt" data-a="nachtragen">Bezug nachtragen</button></div>`;
+  $('#vbohne').onchange = e => { verlaufBohne = e.target.value; maleVerlauf(); };
+  const svg = v.querySelector('#chart svg');
+  if (svg) svg.onclick = e => {
+    const r = svg.getBoundingClientRect(), f = 340 / r.width, x = (e.clientX - r.left) * f, y = (e.clientY - r.top) * f;
+    let best = null, d = 40;
+    svg.querySelectorAll('circle[data-id]').forEach(c => { const n = Math.hypot(c.getAttribute('cx') - x, c.getAttribute('cy') - y); if (n < d) { d = n; best = c; } });
+    if (best) $('#chartinfo').textContent = punktText(l.find(s => s.id === best.dataset.id));
+  };
+}
+const punktText = s => `${datum(s.zeitpunkt)}, ${uhrzeit(s.zeitpunkt)} Uhr: Mahlgrad ${s.mahlgrad}, ${f1(s.zeit)} s`;
+function diagramm(l) {
+  const B = 340, H = 236, li = 40, re = 12, ob = 12, un = 44;
+  const xs = l.map(s => s.mahlgrad), ys = l.map(s => s.zeit);
+  const x0 = Math.min(...xs) - 1, x1 = Math.max(...xs) + 1;
+  const y0 = Math.max(0, Math.min(20, Math.floor((Math.min(...ys) - 1) / 5) * 5)), y1 = Math.max(35, Math.ceil((Math.max(...ys) + 1) / 5) * 5);
+  const X = n => li + (n - x0) / (x1 - x0) * (B - li - re), Y = n => H - un - (n - y0) / (y1 - y0) * (H - un - ob);
+  const sx = Math.ceil((x1 - x0) / 9), sy = [5, 10, 20, 50, 100, 200].find(s => (y1 - y0) / s <= 7) || 500;
+  let g = `<rect x="${li}" y="${Y(30)}" width="${B - li - re}" height="${Y(25) - Y(30)}" fill="var(--band)"/>`;
+  for (let y = Math.ceil(y0 / sy) * sy; y <= y1; y += sy) g += `<line x1="${li}" x2="${B - re}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--linie)"/><text x="${li - 7}" y="${Y(y) + 4.5}" text-anchor="end">${y}</text>`;
+  for (let x = x0; x <= x1; x += sx) g += `<text x="${X(x)}" y="${H - un + 18}" text-anchor="middle">${x}</text>`;
+  g += `<text x="${B - re - 5}" y="${(Y(30) + Y(25)) / 2 + 4.5}" text-anchor="end">Ziel</text>`;
+  g += l.slice(1).reverse().map(s => `<circle data-id="${s.id}" cx="${X(s.mahlgrad)}" cy="${Y(s.zeit)}" r="5" fill="var(--punkt)" fill-opacity=".6" stroke="var(--flaeche)"/>`).join('');
+  const n = l[0];
+  g += `<circle data-id="${n.id}" class="neu" cx="${X(n.mahlgrad)}" cy="${Y(n.zeit)}" r="9" fill="#FED48C" stroke="var(--text)" stroke-width="2.5"/>`;
+  g += `<text x="${(li + B - re) / 2}" y="${H - 7}" text-anchor="middle">Mahlgrad (kleiner = feiner)</text><text transform="translate(12 ${(ob + H - un) / 2}) rotate(-90)" text-anchor="middle">Bezugszeit in s</text>`;
+  return `<div id="chart"><svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Mahlgrad gegen Bezugszeit, Zielbereich 25 bis 30 Sekunden. Alle Werte stehen in der Liste darunter.">${g}</svg><p id="chartinfo" class="num">Neuester Bezug, ${punktText(n)}</p></div>`;
+}
+
+/* ---------- Bezug bearbeiten oder nachtragen ---------- */
+let form = null, formKlick = null;
+function maleShot({id} = {}) {
+  const v = $('#v-shot'), alt = id && db.shots.find(s => s.id === id);
+  if (id && !alt) return zurueck();
+  if (alt) form = {...alt};
+  else {
+    const b = bohne(verlaufBohne) || aktuelle();
+    form = {bohne: b.id, zeitpunkt: Date.now(), mahlgrad: b.mahlgrad, mahldauer: b.mahldauer, dosis: b.dosis, zeit: null, ausbeute: vorschlag(b.id, b.dosis), gewogen: false, notiz: ''};
+  }
+  const z = k => `<div class="feld"><span class="titel">${WERTE[k].name}</span><button type="button" class="wahl num" data-z="${k}"></button></div>`;
+  v.innerHTML = leiste(alt ? 'Bezug bearbeiten' : 'Bezug nachtragen') + `<div class="inhalt">
+    <label class="feld"><span>Bohne</span><select id="sbohne">${bohnenOptionen(form.bohne)}</select></label>
+    <div class="paar" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr)"><label class="feld"><span>Datum</span><input type="date" id="sdatum" value="${isoTag(form.zeitpunkt)}" max="${isoTag(Date.now())}"></label>
+    <label class="feld"><span>Uhrzeit</span><input type="time" id="szeit" value="${uhrzeit(form.zeitpunkt)}"></label></div>
+    <div class="paar" style="margin-bottom:14px">${z('zeit')}${z('mahlgrad')}</div>
+    <div class="paar" style="margin-bottom:14px">${z('mahldauer')}${z('dosis')}</div>
+    ${ausbeuteHtml(form)}
+    <label class="feld"><span>Notiz (optional)</span><textarea id="snotiz" rows="2" maxlength="1000">${esc(form.notiz)}</textarea></label>
+    ${alt ? '<button type="button" class="gefahr" data-a="loeschen" style="width:100%">Bezug löschen</button>' : ''}
+    </div><div class="fuss"><p class="meldung" id="sfehler" role="alert" hidden></p><button type="button" class="haupt" data-a="shotSichern">Speichern</button></div>`;
+  const male = () => v.querySelectorAll('[data-z]').forEach(el => { const k = el.dataset.z; el.innerHTML = form[k] == null ? 'eingeben' : mitEinheit(k, form[k]); });
+  male();
+  let beruehrt = !!alt;
+  const neuerVorschlag = () => { if (!beruehrt) form.ausbeute = vorschlag(form.bohne, form.dosis); v.querySelector('.ausbeute').outerHTML = ausbeuteHtml(form); };
+  if (formKlick) v.removeEventListener('click', formKlick);
+  const aus = ausbeuteBinden(v, form, () => { beruehrt = true; });
+  formKlick = async e => {
+    const el = e.target.closest('[data-z]');
+    if (!el) return aus(e);
+    const k = el.dataset.z, n = await zahlEingabe(k, form[k]);
+    if (n == null) return;
+    form[k] = n; $('#sfehler').hidden = true; male(); if (k === 'dosis') neuerVorschlag();
+  };
+  v.addEventListener('click', formKlick);
+  $('#sbohne').onchange = e => { form.bohne = e.target.value; neuerVorschlag(); };
+}
+function shotSichern() {
+  const fehler = t => { const f = $('#sfehler'); f.textContent = t; f.hidden = false; };
+  const d = $('#sdatum').value, u = $('#szeit').value;
+  if (form.zeit == null) return fehler('Bitte die Bezugszeit eingeben.');
+  if (!d || !u) return fehler('Bitte Datum und Uhrzeit eingeben.');
+  /* Sekunden bleiben erhalten, wenn Datum und Uhrzeit unverändert sind */
+  if (isoTag(form.zeitpunkt) !== d || uhrzeit(form.zeitpunkt) !== u) form.zeitpunkt = new Date(d + 'T' + u).getTime();
+  if (!(form.zeitpunkt <= Date.now() + 6e4)) return fehler('Der Zeitpunkt liegt in der Zukunft.');
+  form.notiz = $('#snotiz').value.trim();
+  const ok = aendere(() => {
+    if (form.id) db.shots[db.shots.findIndex(s => s.id === form.id)] = form;
+    else db.shots.push({...form, id: uid()});
+  });
+  if (!ok) return;
+  verlaufBohne = form.bohne; toast('Gespeichert'); zurueck();
+}
+async function loeschen() {
+  const id = form.id;
+  if (!await frage(`Bezug vom ${datum(form.zeitpunkt)}, ${uhrzeit(form.zeitpunkt)} Uhr (${f1(form.zeit)} s) löschen?`)) return;
+  if (aendere(() => { db.shots = db.shots.filter(s => s.id !== id); })) { toast('Bezug gelöscht'); zurueck(); }
+}
+
+/* ---------- Bohnen ---------- */
+function maleBohnen() {
+  const unter = b => [b.roesterei, b.archiv ? (b.roestdatum && 'geröstet am ' + isoDatum(b.roestdatum)) : tagText(b.roestdatum)].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('');
+  const auf = db.bohnen.filter(b => !b.archiv), zu = db.bohnen.filter(b => b.archiv);
+  $('#v-bohnen').innerHTML = leiste('Bohnen') + `<div class="inhalt">${auf.length ? '' : '<p>Keine aktive Bohne.</p>'}
+  <ul class="liste">${auf.map(b => `<li class="bzeile${b.id === db.aktuell ? ' jetzt' : ''}"><button type="button" class="b" data-a="waehle" data-id="${b.id}"${b.id === db.aktuell ? ' aria-current="true"' : ''}><b>${esc(b.name)}</b>${unter(b)}${b.id === db.aktuell ? '<span>ausgewählt</span>' : ''}</button><button type="button" data-a="bearbeiteBohne" data-id="${b.id}" aria-label="${esc(b.name)} bearbeiten">Ändern</button></li>`).join('')}</ul>
+  ${zu.length ? `<h2>Archiv</h2><ul class="liste">${zu.map(b => `<li class="bzeile"><button type="button" class="b" data-a="bearbeiteBohne" data-id="${b.id}"><b>${esc(b.name)}</b>${unter(b)}</button><button type="button" data-a="aktiviere" data-id="${b.id}">Aktivieren</button></li>`).join('')}</ul>` : ''}
+  <p class="info">Version ${APP_VERSION}<br><span id="speicher">${speicherText()}</span></p></div>
+  <div class="fuss"><button type="button" class="haupt" data-a="neueBohne">Neue Bohne</button></div>`;
+}
+function maleBohne({id} = {}) {
+  const b = bohne(id) || {name: '', roesterei: '', roestdatum: ''};
+  $('#v-bohne').innerHTML = leiste(id ? 'Bohne bearbeiten' : 'Neue Bohne') + `<div class="inhalt">
+  <label class="feld"><span>Name</span><input id="bname" maxlength="60" autocomplete="off" value="${esc(b.name)}"></label>
+  <label class="feld"><span>Rösterei</span><input id="broest" maxlength="60" autocomplete="off" value="${esc(b.roesterei)}"></label>
+  <label class="feld"><span>Röstdatum</span><input id="bdatum" type="date" max="${isoTag(Date.now())}" value="${esc(b.roestdatum)}"></label>
+  ${id ? `<button type="button" style="width:100%" data-a="${b.archiv ? 'aktiviere' : 'archiviere'}" data-id="${id}">${b.archiv ? 'Wieder aktivieren' : 'Archivieren'}</button>` : ''}
+  </div><div class="fuss"><p class="meldung" id="bfehler" role="alert" hidden></p><button type="button" class="haupt" data-a="bohneSichern" data-id="${id || ''}">Speichern</button></div>`;
+}
+function bohneSichern(id) {
+  const name = $('#bname').value.trim(), roesterei = $('#broest').value.trim(), roestdatum = $('#bdatum').value;
+  const fehler = t => { const f = $('#bfehler'); f.textContent = t; f.hidden = false; };
+  if (!name) return fehler('Bitte einen Namen eingeben.');
+  if (roestdatum && roestdatum > isoTag(Date.now())) return fehler('Das Röstdatum liegt in der Zukunft.');
+  const ok = aendere(() => {
+    if (id) return Object.assign(bohne(id), {name, roesterei, roestdatum});
+    const neu = {id: uid(), name, roesterei, roestdatum, archiv: false};
+    for (const k of ['mahlgrad', 'mahldauer', 'dosis']) neu[k] = WERTE[k].start;
+    db.bohnen.push(neu); db.aktuell = neu.id; verlaufBohne = neu.id;
+  });
+  if (ok) { id ? zurueck() : zurMitte(); sichern(); }
+}
+function archiviere(id) {
+  if (aendere(() => { bohne(id).archiv = true; if (db.aktuell === id) db.aktuell = db.bohnen.find(b => !b.archiv)?.id || null; })) { toast('Bohne archiviert'); zurueck(); }
+}
+function aktiviere(id) {
+  if (!aendere(() => { bohne(id).archiv = false; if (!db.aktuell) db.aktuell = id; })) return;
+  toast('Bohne wieder aktiv'); sicht === 'bohne' ? zurueck() : maleBohnen();
+}
+
+/* ---------- Tasten ---------- */
+const AKTIONEN = {
+  start: starte, zurueck, speichern, verwerfen, shotSichern, loeschen,
+  verlauf: () => { verlaufBohne = db.aktuell; gehe('verlauf'); },
+  bohnen: () => gehe('bohnen'),
+  nachtragen: () => gehe('shot'), shot: id => gehe('shot', {id}),
+  neueBohne: () => gehe('bohne'), bearbeiteBohne: id => gehe('bohne', {id}),
+  waehle: id => { if (aendere(() => { db.aktuell = id; })) zurMitte(); },
+  bohneSichern, archiviere, aktiviere
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el) AKTIONEN[el.dataset.a](el.dataset.id); });
+
+/* ---------- Dialoge ---------- */
+$('#tasten').innerHTML = ['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(t => `<button type="button" data-t="${t}"${t === '⌫' ? ' aria-label="Ziffer löschen"' : t === ',' ? ' aria-label="Komma"' : ''}>${t}</button>`).join('');
+function zahlEingabe(k, wert) {
+  const d = $('#d-zahl'), w = WERTE[k], a = $('#anzeige'), f = $('#zfehler');
+  return new Promise(fertig => {
+    let text = wert == null ? '' : zeig(k, wert), frisch = true, ergebnis = null;
+    $('#ztitel').textContent = w.name + (w.einheit ? ' in ' + w.einheit : '');
+    $('#tasten [data-t=","]').disabled = !w.dez;
+    $('#tasten [data-t=","]').style.visibility = w.dez ? '' : 'hidden';
+    const male = () => { a.textContent = text || '–'; a.className = 'num' + (frisch ? ' vor' : ''); };
+    const taste = t => {
+      f.textContent = '';
+      if (t === '⌫') { text = frisch ? '' : text.slice(0, -1); frisch = false; return male(); }
+      if (t === ',' && !w.dez) return;
+      let n = frisch ? '' : text;
+      if (t === ',') { if (n.includes(',')) return; n = (n || '0') + ','; }
+      else n = n === '0' ? t : n + t;
+      if (!/^\d{1,3}(,\d?)?$/.test(n)) return;
+      text = n; frisch = false; male();
+    };
+    const ok = () => {
+      const n = parseFloat(text.replace(',', '.'));
+      if (!(n >= w.min && n <= w.max)) { f.textContent = `Bitte ${zeig(k, w.min)} bis ${zeig(k, w.max)} eingeben.`; return; }
+      ergebnis = n; d.close();
+    };
+    $('#tasten').onclick = e => { const b = e.target.closest('button'); if (b) taste(b.dataset.t); };
+    d.onkeydown = e => {
+      if (/^\d$/.test(e.key)) taste(e.key); else if (e.key === ',' || e.key === '.') taste(',');
+      else if (e.key === 'Backspace') taste('⌫'); else if (e.key === 'Enter' && e.target.id !== 'zab') { e.preventDefault(); ok(); }
+    };
+    $('#zok').onclick = ok; $('#zab').onclick = () => d.close();
+    d.onclose = () => { sperre(); fertig(ergebnis); };
+    f.textContent = ''; male(); d.showModal();
+  });
+}
+function frage(text) {
+  const d = $('#d-frage');
+  return new Promise(fertig => {
+    let ja = false;
+    $('#ftext').textContent = text;
+    $('#fja').onclick = () => { ja = true; d.close(); }; $('#fnein').onclick = () => d.close();
+    d.onclose = () => { sperre(); fertig(ja); };
+    d.showModal();
+  });
+}
+
+/* ---------- Start, Rückkehr in die App, Updates ---------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (lauf) wachHalten(); else if (sicht === 'main') maleMain();
+  registrierung?.update().catch(() => {});
+});
+addEventListener('storage', e => {           // App zusätzlich in einem zweiten Tab offen
+  if (e.key === KEY) db = ladeDb();
+  if (e.key === RUN) { lauf = lies(RUN); if (!lauf) { cancelAnimationFrame(bild); wachEnde(); } }
+  if (e.key === DRAFT) entwurf = lies(DRAFT);
+  if ((e.key === KEY && ['main', 'verlauf', 'bohnen'].includes(sicht)) || e.key === RUN || e.key === DRAFT) route();
+});
+/* Neue Version: nur in der ruhigen Hauptansicht neu laden, nie während eines Bezugs */
+function neuLaden() { if (neuBereit && sicht === 'main' && !lauf && !entwurf && !document.querySelector('dialog[open]')) { neuBereit = false; location.reload(); } }
+let registrierung = null;
+if ('serviceWorker' in navigator) {
+  const hatte = !!navigator.serviceWorker.controller;
+  let erster = !hatte;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (erster) { erster = false; return; } neuBereit = true; neuLaden(); });
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(r => { registrierung = r; }).catch(() => {});
+}
+history.replaceState({v: 'main', d: 0}, '');
+if (lauf && !(lauf.start > 0 && Date.now() - lauf.start < 6e5)) {   // vergessener Bezug, älter als 10 Minuten
+  lauf = null; schreib(RUN, null); toast('Ein alter Bezug (über 10 Minuten) wurde beendet.');
+}
+route(); sichern();
+</script>
+</body>
+</html>
